@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Poverty & Oil Price Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0f0e;--surface:#111615;--surface2:#172019;--border:rgba(255,255,255,0.07);--gold:#c8a96e;--gold-dim:#8a6f3e;--teal:#4ecdc4;--red:#e05c5c;--text:#e8e3d8;--muted:#7a8480;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh;}
+  .container{max-width:1200px;margin:0 auto;padding:40px 24px;}
+  header{margin-bottom:48px;border-bottom:1px solid var(--border);padding-bottom:32px;}
+  .eyebrow{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;}
+  h1{font-family:'DM Serif Display',serif;font-size:clamp(28px,5vw,52px);line-height:1.1;color:var(--text);max-width:700px;}
+  h1 em{font-style:italic;color:var(--gold);}
+  .subtitle{margin-top:16px;color:var(--muted);font-size:15px;max-width:600px;line-height:1.6;}
+  .meta{display:flex;gap:24px;margin-top:20px;flex-wrap:wrap;}
+  .meta-item{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1px;}
+  .meta-item span{color:var(--teal);}
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:40px;}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;}
+  .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .kpi.gold::before{background:linear-gradient(90deg,var(--gold),transparent);}
+  .kpi.teal::before{background:linear-gradient(90deg,var(--teal),transparent);}
+  .kpi.red::before{background:linear-gradient(90deg,var(--red),transparent);}
+  .kpi.green::before{background:linear-gradient(90deg,#6bcf7f,transparent);}
+  .kpi-label{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .kpi-value{font-family:'DM Serif Display',serif;font-size:32px;line-height:1;}
+  .kpi.gold .kpi-value{color:var(--gold);}
+  .kpi.teal .kpi-value{color:var(--teal);}
+  .kpi.red .kpi-value{color:var(--red);}
+  .kpi.green .kpi-value{color:#6bcf7f;}
+  .kpi-sub{font-size:11px;color:var(--muted);margin-top:6px;}
+  .section-head{display:flex;align-items:baseline;gap:16px;margin-bottom:20px;margin-top:48px;}
+  .section-head h2{font-family:'DM Serif Display',serif;font-size:22px;color:var(--text);}
+  .section-head .sec-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:2px;}
+  .section-desc{color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.6;}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px;}
+  .chart-card h3{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:20px;}
+  .chart-wrap{position:relative;height:260px;}
+  .chart-wrap.tall{height:320px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+  .insight-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:32px 0;}
+  .insight{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;gap:16px;align-items:flex-start;}
+  .insight-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .insight-icon.gold{background:rgba(200,169,110,0.15);}
+  .insight-icon.teal{background:rgba(78,205,196,0.15);}
+  .insight-icon.red{background:rgba(224,92,92,0.15);}
+  .insight-title{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .insight-text{font-size:13px;color:var(--text);line-height:1.6;}
+  .insight-stat{font-family:'DM Serif Display',serif;font-size:22px;color:var(--gold);margin-top:4px;}
+  .corr-table{width:100%;border-collapse:collapse;}
+  .corr-table th{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  .corr-table td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px;}
+  .corr-table tr:last-child td{border-bottom:none;}
+  .sig{color:#6bcf7f;font-family:'DM Mono',monospace;font-size:11px;}
+  .not-sig{color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;}
+  .bar-bg{width:80px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;display:inline-block;}
+  .bar-fill{height:100%;border-radius:3px;background:var(--teal);}
+  .bar-fill.neutral{background:var(--muted);}
+  .fi-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .fi-label{font-size:12px;color:var(--text);width:220px;flex-shrink:0;}
+  .fi-bar-bg{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .fi-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold-dim));}
+  .fi-val{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);width:40px;text-align:right;}
+  .model-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+  .model-row:last-child{border-bottom:none;}
+  .badge{font-family:'DM Mono',monospace;font-size:11px;padding:3px 8px;border-radius:4px;margin-left:6px;}
+  .badge.r2{background:rgba(200,169,110,0.12);color:var(--gold);}
+  .badge.rmse{background:rgba(78,205,196,0.1);color:var(--teal);}
+  .era-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:32px;}
+  @media(max-width:600px){.era-row{grid-template-columns:1fr 1fr;}}
+  .era-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .era-period{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:8px;}
+  .era-pov{font-family:'DM Serif Display',serif;font-size:24px;color:var(--text);}
+  .era-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+  .finding{padding:20px 24px;border-left:2px solid var(--gold);background:var(--surface);border-radius:0 10px 10px 0;margin-bottom:16px;}
+  .finding-num{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:6px;}
+  .finding-text{font-size:14px;line-height:1.7;color:var(--text);}
+  .finding-text strong{color:var(--gold);}
+  footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  footer p{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="eyebrow">Analytical Report · 1980–2024</div>
+    <h1>Global Poverty &<br><em>Crude Oil Price</em></h1>
+    <p class="subtitle">A data-driven investigation into whether movements in global crude oil prices correlate with, predict, or causally influence world poverty rates and economic inequality.</p>
+    <div class="meta">
+      <div class="meta-item">Dataset A: <span>Poverty & Inequality · 8,955 obs.</span></div>
+      <div class="meta-item">Dataset B: <span>Oil Price/Consumption · Our World in Data</span></div>
+      <div class="meta-item">Coverage: <span>199 countries · 45 years</span></div>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi gold"><div class="kpi-label">Avg poverty 1980s</div><div class="kpi-value">16.7%</div><div class="kpi-sub">Oil: $511/m³ avg</div></div>
+    <div class="kpi teal"><div class="kpi-label">Avg poverty 2010s</div><div class="kpi-value">7.5%</div><div class="kpi-sub">Highest oil prices</div></div>
+    <div class="kpi green"><div class="kpi-label">Avg poverty 2020s</div><div class="kpi-value">5.6%</div><div class="kpi-sub">All-time low</div></div>
+    <div class="kpi red"><div class="kpi-label">Spearman r (poverty)</div><div class="kpi-value">−0.57</div><div class="kpi-sub">p &lt; 0.001 · significant</div></div>
+    <div class="kpi gold"><div class="kpi-label">Top ML predictor</div><div class="kpi-value">Year</div><div class="kpi-sub">44% feature importance</div></div>
+  </div>
+
+  <div class="section-head"><span class="sec-num">01 —</span><h2>Time Series Trends</h2></div>
+  <p class="section-desc">Global average poverty rate and crude oil price (inflation-adjusted) over 45 years. Notice the inverse relationship from 2000 onward — as oil prices climbed, poverty trended down.</p>
+  <div class="chart-card"><h3>Global avg poverty rate vs. crude oil price · 1980–2024</h3><div class="chart-wrap tall"><canvas id="tsChart"></canvas></div></div>
+
+  <div class="era-row">
+    <div class="era-card"><div class="era-period">1980s</div><div class="era-pov">16.7%</div><div class="era-sub">Oil: $511/m³</div></div>
+    <div class="era-card"><div class="era-period">1990s</div><div class="era-pov">22.3%</div><div class="era-sub">Oil: $246/m³</div></div>
+    <div class="era-card"><div class="era-period">2000s</div><div class="era-pov">14.7%</div><div class="era-sub">Oil: $493/m³</div></div>
+    <div class="era-card"><div class="era-period">2010s</div><div class="era-pov">7.5%</div><div class="era-sub">Oil: $670/m³</div></div>
+    <div class="era-card"><div class="era-period">2020s</div><div class="era-pov">5.6%</div><div class="era-sub">Oil: $514/m³</div></div>
+  </div>
+
+  <div class="section-head"><span class="sec-num">02 —</span><h2>Correlation Analysis</h2></div>
+  <p class="section-desc">Spearman rank correlations measure the statistical relationship between oil price and poverty/inequality indicators globally and by region.</p>
+  <div class="two-col">
+    <div class="chart-card"><h3>Scatter: poverty rate vs. oil price</h3><div class="chart-wrap"><canvas id="sc1"></canvas></div></div>
+    <div class="chart-card"><h3>Scatter: Gini index vs. oil price</h3><div class="chart-wrap"><canvas id="sc2"></canvas></div></div>
+  </div>
+  <div class="chart-card">
+    <h3>Regional correlations · poverty vs. crude oil price (Spearman r)</h3>
+    <table class="corr-table">
+      <thead><tr><th>Region</th><th>Spearman r</th><th>Strength</th><th>p-value</th><th>Significance</th></tr></thead>
+      <tbody>
+        <tr><td>Sub-Saharan Africa</td><td>−0.556</td><td><div class="bar-bg"><div class="bar-fill" style="width:55.6%"></div></div></td><td>0.000</td><td><span class="sig">★ significant</span></td></tr>
+        <tr><td>South Asia</td><td>−0.548</td><td><div class="bar-bg"><div class="bar-fill" style="width:54.8%"></div></div></td><td>0.002</td><td><span class="sig">★ significant</span></td></tr>
+        <tr><td>Europe & Central Asia</td><td>−0.392</td><td><div class="bar-bg"><div class="bar-fill" style="width:39.2%"></div></div></td><td>0.008</td><td><span class="sig">★ significant</span></td></tr>
+        <tr><td>Latin America</td><td>−0.393</td><td><div class="bar-bg"><div class="bar-fill" style="width:39.3%"></div></div></td><td>0.009</td><td><span class="sig">★ significant</span></td></tr>
+        <tr><td>East Asia & Pacific</td><td>−0.344</td><td><div class="bar-bg"><div class="bar-fill" style="width:34.4%"></div></div></td><td>0.028</td><td><span class="sig">★ significant</span></td></tr>
+        <tr><td>MENA</td><td>−0.061</td><td><div class="bar-bg"><div class="bar-fill neutral" style="width:6.1%"></div></div></td><td>0.730</td><td><span class="not-sig">not significant</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-head"><span class="sec-num">03 —</span><h2>Machine Learning Models</h2></div>
+  <p class="section-desc">Four models trained to predict global average poverty rate using oil price, consumption, lagged values, and year. 5-fold cross-validation.</p>
+  <div class="two-col">
+    <div class="chart-card">
+      <h3>Model performance · 5-fold CV</h3>
+      <div class="model-row"><span>Gradient Boosting</span><div><span class="badge r2">R² −1.63</span><span class="badge rmse">RMSE 5.55</span></div></div>
+      <div class="model-row"><span>Random Forest</span><div><span class="badge r2">R² −1.99</span><span class="badge rmse">RMSE 4.95</span></div></div>
+      <div class="model-row"><span>Ridge Regression</span><div><span class="badge r2">R² −5.77</span><span class="badge rmse">RMSE 6.32</span></div></div>
+      <div class="model-row"><span>Linear Regression</span><div><span class="badge r2">R² −13.9</span><span class="badge rmse">RMSE 7.76</span></div></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:16px;line-height:1.6;">Negative R² confirms oil price alone cannot predict poverty — structural development factors dominate.</p>
+    </div>
+    <div class="chart-card">
+      <h3>Feature importance · Random Forest</h3>
+      <div style="margin-top:8px">
+        <div class="fi-row"><span class="fi-label">Year (time trend)</span><div class="fi-bar-bg"><div class="fi-bar" style="width:44.4%"></div></div><span class="fi-val">44.4%</span></div>
+        <div class="fi-row"><span class="fi-label">Oil consumption volume</span><div class="fi-bar-bg"><div class="fi-bar" style="width:21.8%"></div></div><span class="fi-val">21.8%</span></div>
+        <div class="fi-row"><span class="fi-label">Oil price (1-yr lag)</span><div class="fi-bar-bg"><div class="fi-bar" style="width:11.3%"></div></div><span class="fi-val">11.3%</span></div>
+        <div class="fi-row"><span class="fi-label">Oil price % change</span><div class="fi-bar-bg"><div class="fi-bar" style="width:8.4%"></div></div><span class="fi-val">8.4%</span></div>
+        <div class="fi-row"><span class="fi-label">Oil price (current)</span><div class="fi-bar-bg"><div class="fi-bar" style="width:8.3%"></div></div><span class="fi-val">8.3%</span></div>
+        <div class="fi-row"><span class="fi-label">Oil price (2-yr lag)</span><div class="fi-bar-bg"><div class="fi-bar" style="width:5.9%"></div></div><span class="fi-val">5.9%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num">04 —</span><h2>Oil Price & Consumption Trajectory</h2></div>
+  <p class="section-desc">Consumption grew steadily; price was volatile. The 2008 and 2011–2014 peaks coincided with the sharpest global poverty reductions.</p>
+  <div class="chart-card"><h3>Oil consumption (M m³/day) vs price (USD/m³) · 1980–2024</h3><div class="chart-wrap tall"><canvas id="oilChart"></canvas></div></div>
+
+  <div class="section-head"><span class="sec-num">05 —</span><h2>Key Insights</h2></div>
+  <div class="insight-row">
+    <div class="insight"><div class="insight-icon gold">📉</div><div><div class="insight-title">Inverse correlation</div><div class="insight-text">Higher oil prices correlate with lower poverty (Spearman r = −0.57, p &lt; 0.001). Real but confounded.</div><div class="insight-stat">r = −0.57</div></div></div>
+    <div class="insight"><div class="insight-icon teal">⏱</div><div><div class="insight-title">Time is the real driver</div><div class="insight-text">Year accounts for 44% of ML feature importance — long-run development trends dominate oil price (8%).</div><div class="insight-stat">44% year</div></div></div>
+    <div class="insight"><div class="insight-icon red">🌍</div><div><div class="insight-title">MENA exception</div><div class="insight-text">No significant correlation (r = −0.06, p = 0.73). Oil exporters benefit directly from high prices.</div><div class="insight-stat">r = −0.06</div></div></div>
+  </div>
+
+  <div class="section-head"><span class="sec-num">06 —</span><h2>Causal Interpretation & Policy Findings</h2></div>
+  <div class="finding"><div class="finding-num">FINDING 01</div><div class="finding-text">The correlation is <strong>real but confounded by time</strong>. Rapid growth in China, India, and Southeast Asia simultaneously lifted hundreds of millions out of poverty and drove oil demand and prices upward from 2000–2014. Both trends share a common cause.</div></div>
+  <div class="finding"><div class="finding-num">FINDING 02</div><div class="finding-text"><strong>Oil shocks cut both ways</strong>. The 1973–74 OPEC shock and 1979 oil crisis drove prices to record highs but worsened conditions for oil-importing developing nations. Early data shows a positive correlation — high prices hurt poor countries in that era.</div></div>
+  <div class="finding"><div class="finding-num">FINDING 03</div><div class="finding-text">The <strong>1990s anomaly</strong> is revealing: oil prices were historically low (avg $246/m³) yet poverty peaked at 22.3%. Post-Soviet transition, Sub-Saharan crises, and the Asian financial crisis overrode the oil price signal entirely.</div></div>
+  <div class="finding"><div class="finding-num">FINDING 04 · POLICY IMPLICATION</div><div class="finding-text">For <strong>oil-importing developing nations</strong> (Sub-Saharan Africa, South Asia), high global oil prices act as a regressive tax — raising transport, food, and energy costs for the poorest. <strong>Direct energy subsidies and investment in renewables are more effective levers than waiting for commodity price movements.</strong></div></div>
+
+  <footer>
+    <p>Sources: Our World in Data · Energy Institute Statistical Review 2025 · Country poverty data 1980–2024</p>
+    <p>Senior Data Analysis · Python/scikit-learn · 199 countries · 8,955 observations</p>
+  </footer>
+</div>
+<script>
+const yrs=[1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+const pov=[12.64,17.25,5.60,19.64,28.67,17.85,11.21,21.00,18.47,15.13,21.45,29.21,20.33,24.81,27.51,14.15,21.87,16.07,26.19,21.78,18.97,24.30,20.55,17.77,12.74,15.47,9.26,10.45,7.62,9.77,10.51,9.60,8.72,5.68,7.68,8.02,7.19,3.97,7.73,5.69,5.16,8.77,6.48,3.14,4.51];
+const price=[881.97,782.16,676.29,585.56,549.26,506.92,261.93,322.42,249.83,292.17,358.71,292.17,274.03,231.68,210.51,222.61,261.93,234.71,156.07,213.53,328.47,274.03,277.05,310.32,401.06,552.29,640.00,691.42,891.04,567.41,721.66,975.73,960.60,921.29,824.50,437.35,361.74,437.35,561.36,497.84,319.40,519.02,685.37,537.16,509.94];
+const cons=[9.764,9.468,9.221,9.204,9.353,9.418,9.698,9.929,10.225,10.423,10.588,10.604,10.736,10.736,10.983,11.18,11.427,11.773,11.822,12.037,12.185,12.316,12.448,12.695,13.173,13.387,13.519,13.716,13.568,13.354,13.831,13.963,14.161,14.391,14.539,14.836,15.116,15.445,15.643,15.709,14.325,15.149,15.626,16.005,16.12];
+const gini=[35.49,37.36,37.18,33.88,37.17,36.41,38.32,34.72,36.75,41.94,39.01,39.56,38.51,39.99,42.75,37.82,40.18,41.04,42.36,40.56,40.20,42.01,40.59,39.12,37.46,38.85,37.75,36.23,37.39,37.28,36.35,36.05,36.42,36.40,36.47,36.86,35.88,35.47,35.64,34.87,34.81,34.99,35.13,35.20,40.77];
+const GOLD='#c8a96e',TEAL='#4ecdc4',g={color:'rgba(255,255,255,0.04)'},tk={color:'#7a8480',font:{family:"'DM Mono',monospace",size:10}};
+Chart.defaults.color='#7a8480';Chart.defaults.font.family="'DM Sans',sans-serif";
+const tt={backgroundColor:'#111615',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#e8e3d8',bodyColor:'#7a8480'};
+new Chart(document.getElementById('tsChart'),{type:'line',data:{labels:yrs,datasets:[{label:'Avg Poverty Rate (%)',data:pov,borderColor:GOLD,backgroundColor:'rgba(200,169,110,0.08)',borderWidth:2,tension:0.4,fill:true,pointRadius:0,yAxisID:'y'},{label:'Oil Price (USD/m³)',data:price,borderColor:TEAL,backgroundColor:'transparent',borderWidth:2,tension:0.4,fill:false,pointRadius:0,yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#7a8480',boxWidth:20}},tooltip:tt},scales:{x:{grid:g,ticks:{...tk,maxTicksLimit:10}},y:{grid:g,ticks:{...tk,callback:v=>v+'%'},title:{display:true,text:'Poverty Rate',color:GOLD,font:{size:10}}},y2:{position:'right',grid:{display:false},ticks:{...tk,callback:v=>'$'+v},title:{display:true,text:'Oil Price (USD/m³)',color:TEAL,font:{size:10}}}}}});
+const dotColors=yrs.map(y=>y<1990?'rgba(200,169,110,0.8)':y<2000?'rgba(224,92,92,0.8)':y<2010?'rgba(78,205,196,0.8)':'rgba(107,207,127,0.8)');
+new Chart(document.getElementById('sc1'),{type:'scatter',data:{datasets:[{data:price.map((p,i)=>({x:p,y:pov[i],yr:yrs[i]})),backgroundColor:dotColors,pointRadius:5,pointHoverRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>`${c.raw.yr}: poverty ${c.raw.y.toFixed(1)}%, $${c.raw.x.toFixed(0)}/m³`}}},scales:{x:{grid:g,ticks:{...tk,callback:v=>'$'+v},title:{display:true,text:'Oil Price (USD/m³)',color:'#7a8480'}},y:{grid:g,ticks:{...tk,callback:v=>v+'%'},title:{display:true,text:'Avg Poverty Rate',color:'#7a8480'}}}}});
+new Chart(document.getElementById('sc2'),{type:'scatter',data:{datasets:[{data:price.map((p,i)=>({x:p,y:gini[i],yr:yrs[i]})),backgroundColor:dotColors,pointRadius:5,pointHoverRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>`${c.raw.yr}: Gini ${c.raw.y.toFixed(1)}, $${c.raw.x.toFixed(0)}/m³`}}},scales:{x:{grid:g,ticks:{...tk,callback:v=>'$'+v},title:{display:true,text:'Oil Price (USD/m³)',color:'#7a8480'}},y:{grid:g,ticks:tk,title:{display:true,text:'Gini Index',color:'#7a8480'}}}}});
+new Chart(document.getElementById('oilChart'),{type:'line',data:{labels:yrs,datasets:[{label:'Oil Consumption (M m³/day)',data:cons,borderColor:GOLD,backgroundColor:'rgba(200,169,110,0.07)',borderWidth:2,tension:0.4,fill:true,pointRadius:0,yAxisID:'y'},{label:'Oil Price (USD/m³)',data:price,borderColor:TEAL,backgroundColor:'transparent',borderWidth:2,tension:0.4,fill:false,pointRadius:0,yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#7a8480',boxWidth:20}},tooltip:tt},scales:{x:{grid:g,ticks:{...tk,maxTicksLimit:10}},y:{grid:g,ticks:{...tk,callback:v=>v+'M'},title:{display:true,text:'Consumption (M m³/day)',color:GOLD,font:{size:10}}},y2:{position:'right',grid:{display:false},ticks:{...tk,callback:v=>'$'+v},title:{display:true,text:'Price (USD/m³)',color:TEAL,font:{size:10}}}}}});
+</script>
+</body>
+</html>
